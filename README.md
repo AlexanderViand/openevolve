@@ -28,7 +28,7 @@ OpenEvolve implements a comprehensive evolutionary coding system with:
 #### 🤖 **Advanced LLM Integration**  
 - **Ensemble Sophistication**: Weighted model combinations with intelligent fallback strategies
 - **Test-Time Compute**: Integration with [optillm](https://github.com/codelion/optillm) for Mixture of Agents (MoA) and enhanced reasoning
-- **Universal API Support**: Works with any OpenAI-compatible endpoint (Anthropic, Google, local models)
+- **Universal API Support**: Native support for Anthropic Claude, OpenAI, Google Gemini, and any OpenAI-compatible endpoint
 - **Plugin Ecosystem**: Support for optillm plugins (readurls, executecode, z3_solver, etc.)
 
 #### 🧬 **Evolution Algorithm Innovations**
@@ -114,11 +114,31 @@ OpenEvolve uses the OpenAI SDK, which means it works with any LLM provider that 
    ```
 
 2. **Using Alternative LLM Providers**: 
-   - For providers other than OpenAI (e.g., Anthropic, Cohere, local models), update the `api_base` in your config.yaml:
-   ```yaml
-   llm:
-     api_base: "https://your-provider-endpoint.com/v1"
-   ```
+   OpenEvolve now includes native support for multiple providers:
+   
+   - **Anthropic Claude** (Native Support):
+     ```yaml
+     llm:
+       models:
+         - name: "claude-3-5-sonnet-20241022"
+           api_base: "https://api.anthropic.com/v1"
+           api_key: "${ANTHROPIC_API_KEY}"  # Reads from environment variable
+     ```
+   
+   - **Google Gemini** (OpenAI-compatible endpoint):
+     ```yaml
+     llm:
+       models:
+         - name: "gemini-2.0-flash"
+           api_base: "https://generativelanguage.googleapis.com/v1beta/openai/"
+           api_key: "${GEMINI_API_KEY}"
+     ```
+   
+   - **Other Providers**: For OpenAI-compatible endpoints (Cohere, local models, etc.):
+     ```yaml
+     llm:
+       api_base: "https://your-provider-endpoint.com/v1"
+     ```
    
 3. **Maximum Flexibility with optillm**: 
    - For advanced routing, rate limiting, or using multiple providers, we recommend [optillm](https://github.com/codelion/optillm)
@@ -262,12 +282,19 @@ max_iterations: 1000
 random_seed: 42  # Full reproducibility by default
 
 llm:
-  # Advanced ensemble configuration
+  # Advanced ensemble configuration with multiple providers
   models:
-    - name: "gemini-2.0-flash-lite"
-      weight: 0.7
-    - name: "moa&readurls-gemini-2.0-flash"  # optillm test-time compute
-      weight: 0.3
+    - name: "claude-3-5-sonnet-20241022"
+      weight: 0.4
+      api_base: "https://api.anthropic.com/v1"
+      api_key: "${ANTHROPIC_API_KEY}"
+    - name: "gemini-2.0-flash"
+      weight: 0.4
+      api_base: "https://generativelanguage.googleapis.com/v1beta/openai/"
+      api_key: "${GEMINI_API_KEY}"
+    - name: "gpt-4o-mini"
+      weight: 0.2
+      # Uses default OpenAI endpoint
   temperature: 0.7
   
 database:

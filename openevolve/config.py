@@ -3,6 +3,7 @@ Configuration handling for OpenEvolve
 """
 
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
@@ -250,6 +251,8 @@ class Config:
         """Load configuration from a YAML file"""
         with open(path, "r") as f:
             config_dict = yaml.safe_load(f)
+        # Expand environment variables
+        config_dict = expand_env_vars(config_dict)
         return cls.from_dict(config_dict)
 
     @classmethod
@@ -360,6 +363,21 @@ class Config:
         """Save configuration to a YAML file"""
         with open(path, "w") as f:
             yaml.dump(self.to_dict(), f, default_flow_style=False)
+
+
+def expand_env_vars(value: Any) -> Any:
+    """Recursively expand environment variables in config values"""
+    if isinstance(value, str):
+        # Replace ${VAR} with environment variable value
+        def replacer(match):
+            var_name = match.group(1)
+            return os.environ.get(var_name, match.group(0))
+        return re.sub(r'\${([^}]+)}', replacer, value)
+    elif isinstance(value, dict):
+        return {k: expand_env_vars(v) for k, v in value.items()}
+    elif isinstance(value, list):
+        return [expand_env_vars(item) for item in value]
+    return value
 
 
 def load_config(config_path: Optional[Union[str, Path]] = None) -> Config:
